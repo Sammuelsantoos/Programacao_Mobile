@@ -25,6 +25,12 @@ pnpm-debug.log*
 *.sqlite3-*
 
 # Saídas de build, cobertura e caches
+/mobile/.expo/
+/mobile/android/
+/mobile/ios/
+/mobile/dist/
+/mobile/dist-web/
+*.tsbuildinfo
 /dist/
 /build/
 /coverage/
