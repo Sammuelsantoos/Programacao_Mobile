@@ -2,8 +2,8 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { profiles, canAccess } from '../public/profiles.js';
-import { createDemoApi, createHttpApi } from '../public/data.js';
+import { profiles, canAccess } from '../shared/profiles.js';
+import { createDemoApi, createHttpApi } from '../shared/data.js';
 
 process.env.DATABASE_PATH = ':memory:';
 process.env.JWT_SECRET = 'segredo-isolado-dos-testes-de-perfil';

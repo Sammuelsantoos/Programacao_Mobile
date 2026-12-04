@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDemoApi, createHttpApi } from '../public/data.js';
+import { existsSync } from 'node:fs';
+import { createDemoApi, createHttpApi } from '../shared/data.js';
 process.env.DATABASE_PATH = ':memory:';
 const { criarApp } = await import('../src/app.js');
 
@@ -82,16 +83,29 @@ test('adaptador HTTP envia autenticação e preserva mensagem e status de erro d
   await assert.rejects(api.list('pacientes'), /conectar ao servidor/);
 });
 
-test('Express serve o frontend e mantém as rotas da API protegidas', async t => {
+test('Express entrega o build React Native Web e mantém as rotas da API protegidas', async t => {
   const server = criarApp().listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const index = await fetch(origin);
-  assert.equal(index.status, 200);
-  assert.match(index.headers.get('content-type'), /text\/html/);
-  assert.match(await index.text(), /IntegraSUS/);
-  for (const file of ['styles.css', 'app.js', 'data.js', 'profiles.js', 'icons.js', 'favicon.svg']) assert.equal((await fetch(`${origin}/${file}`)).status, 200, file);
+  if (existsSync(new URL('../mobile/dist-web/index.html', import.meta.url))) {
+    assert.equal(index.status, 200);
+    assert.match(index.headers.get('content-type'), /text\/html/);
+    const html = await index.text();
+    assert.match(html, /IntegraSUS/);
+    const bundle = html.match(/<script[^>]+src=["']([^"']+\.js)["']/)?.[1];
+    assert.ok(bundle?.startsWith('/_expo/'));
+    const script = await fetch(new URL(bundle, origin));
+    assert.equal(script.status, 200);
+    assert.match(script.headers.get('content-type'), /javascript/);
+    await script.body.cancel();
+  } else {
+    assert.equal(index.status, 503);
+    assert.match(await index.text(), /npm run web:build/);
+  }
   assert.equal((await fetch(`${origin}/api`)).status, 200);
   for (const resource of ['pacientes', 'medicamentos', 'receitas', 'retiradas']) assert.equal((await fetch(`${origin}/${resource}`)).status, 401, resource);
+  const mobileApi = createHttpApi(undefined, origin);
+  await assert.rejects(mobileApi.recipeDetails(1), error => error.status === 401);
 });

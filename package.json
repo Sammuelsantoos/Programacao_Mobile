@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test tests/*.test.js",
-    "check": "node --check public/app.js && node --check public/data.js && node --check public/profiles.js && node --check public/icons.js && node --check src/app.js"
+    "web:build": "npm --prefix mobile run build:web",
+    "check": "node --check shared/httpApi.js && node --check shared/data.js && node --check shared/profiles.js && node --check src/app.js && npm --prefix mobile run check"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

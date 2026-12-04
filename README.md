@@ -1,19 +1,23 @@
 # IntegraSUS
 
-Frontend responsivo e API para gerenciamento de receitas, pacientes, medicamentos e retiradas. A interface usa o protótipo Clinical Direct como referência, com navegação principal fixa na parte inferior no desktop e no celular, sem menu hambúrguer ou gaveta lateral.
+Sistema de receitas, pacientes, medicamentos e retiradas. Uma única interface React Native com Expo atende Android, iOS e navegador. O navegador renderiza as mesmas telas com React Native Web. A navegação principal fica na parte inferior.
 
 ## Executar
 
-Requer Node.js 20 ou superior.
+Use Node.js 24 LTS, a versão usada para compilar o frontend no Docker.
 
 ```sh
-npm install
+npm ci
+npm --prefix mobile ci
+npm run web:build
 npm start
 ```
 
-Abra **http://localhost:3000**. A API e a interface são servidas pelo mesmo Express, sem etapa de build. `npm run dev` reinicia o servidor quando os arquivos do servidor mudam; atualize o navegador após editar o frontend.
+Abra **http://localhost:3000**. O Express serve a API e o build exportado pelo Expo. Para editar a interface com atualização automática no navegador, mantenha a API aberta e execute `npm --prefix mobile run web` em outro terminal.
 
 Também é possível executar `docker compose up --build` e acessar o mesmo endereço.
+
+Para testar no Expo Go, mantenha a API aberta e execute `npm --prefix mobile start`. Consulte as opções de conexão com o servidor e os comandos para rodar em dispositivos. [Guia do app Expo](mobile/README.md)
 
 ## Usar a interface
 
@@ -36,7 +40,7 @@ Há apenas dois perfis autenticados, com navegação inferior e ações própria
 | --- | --- | --- |
 | Visão geral | Consultório e prescrições próprias | Dispensações e estoque |
 | Cadastrar e editar pacientes | Sim | Não |
-| Emitir, editar orientações e cancelar receita | Somente as próprias | Não |
+| Emitir e cancelar receita | Somente as próprias | Não |
 | Histórico autenticado | Somente as próprias receitas e retiradas | Todas as receitas e retiradas |
 | Consultar catálogo de medicamentos | Sim, na prescrição | Sim, no estoque |
 | Cadastrar e ajustar medicamentos/estoque | Não | Sim |
@@ -50,7 +54,7 @@ Os cadastros médicos existentes são mantidos. O servidor cria a tabela `farmac
 
 O mesmo e-mail pode ter uma conta médica e uma farmacêutica independentes; selecione o perfil correspondente ao entrar. Dentro de cada perfil, o e-mail e o registro profissional devem ser únicos. Senhas são armazenadas como hash bcrypt.
 
-O JWT é mantido no `sessionStorage` da aba. Ao sair, ele e os dados carregados são removidos da sessão da interface. A opção **Consultar uma receita por código**, na página de acesso, usa `/receitas/codigo/:codigo`, exclusivamente com dados da API real. Recuperação de senha, assinatura digital e notificações externas não estão implementadas.
+O JWT fica no `sessionStorage` da aba no navegador e no Expo SecureStore no Android e no iOS. Ao sair, a interface encerra a sessão e descarta os dados carregados. A opção **Consultar uma receita por código**, na página de acesso, usa `/receitas/codigo/:codigo`.
 
 ### Rotas de autenticação
 
@@ -64,13 +68,13 @@ Os dois logins retornam `{ token, usuario }`, com `usuario.perfil` igual a `medi
 ## Organização
 
 ```text
-public/
-  index.html   Página de entrada
-  styles.css   Componentes e breakpoints responsivos
-  app.js       Telas, formulários, navegação e interações
-  data.js      Adaptador HTTP e dados fictícios usados nos testes
+mobile/
+  src/         Frontend React Native organizado por domínio, serviços, componentes e funcionalidades
+  dist-web/    Build gerado pelo Expo para o navegador
+shared/
+  httpApi.js   Cliente HTTP do app
+  data.js      Dados fictícios usados nos testes
   profiles.js  Definição das duas visões e seus menus
-  icons.js     Ícones SVG e identidade visual
 src/
   app.js       Express: arquivos estáticos e rotas da API
 tests/
@@ -79,7 +83,7 @@ tests/
   migration.test.js Preservação dos registros anteriores na migração
 ```
 
-Os estilos usam DM Sans e Manrope via Google Fonts, com fontes locais de fallback. O restante da interface não depende de bibliotecas ou CDNs.
+O Expo inclui DM Sans e Manrope no pacote da interface.
 
 As rotas existentes foram preservadas. O resumo que anteriormente respondia em `/` está em **`/api`**; `/` agora entrega o frontend.
 

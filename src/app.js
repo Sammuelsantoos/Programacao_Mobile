@@ -19,7 +19,10 @@ export function criarApp() {
 
   const auth = makeAuthMiddleware(authService);
 
-  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  app.use(express.static(fileURLToPath(new URL('../mobile/dist-web', import.meta.url))));
+  app.get('/', (req, res) => {
+    res.status(503).type('text').send('Interface web indisponível. Gere o frontend com npm run web:build.');
+  });
 
   app.get('/api', (req, res) => res.json({
     sistema: 'Sistema de Receitas e Retirada de Medicamentos',
