@@ -1,0 +1,6 @@
+.expo/
+dist/
+dist-web/
+android/
+ios/
+*.tsbuildinfo

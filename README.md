@@ -1,355 +1,99 @@
-# 💊 MedControl API
+# IntegraSUS
 
-<div align="center">
-  
-  ![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
-  ![Express.js](https://img.shields.io/badge/Express.js-404D59?style=for-the-badge)
-  ![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
-  ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
-  ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
-  ![Version](https://img.shields.io/badge/Version-1.0.0-success?style=for-the-badge)
+Sistema de receitas, pacientes, medicamentos e retiradas. Uma única interface React Native com Expo atende Android, iOS e navegador. O navegador renderiza as mesmas telas com React Native Web. A navegação principal fica na parte inferior.
 
-  **O motor backend para gestão de prescrições médicas e dispensação de medicamentos.**
-</div>
+## Executar
 
-<br>
+Use Node.js 24 LTS, a versão usada para compilar o frontend no Docker.
 
-## 📡 1. Sobre a API
+```sh
+npm ci
+npm --prefix mobile ci
+npm run web:build
+npm start
+```
 
-A **MedControl API** é uma interface RESTful desenvolvida para gerenciar o fluxo completo de receituários médicos, desde o cadastro do paciente e do médico prescritor, até a retirada do medicamento na farmácia.
+Abra **http://localhost:3000**. O Express serve a API e o build exportado pelo Expo. Para editar a interface com atualização automática no navegador, mantenha a API aberta e execute `npm --prefix mobile run web` em outro terminal.
 
-**Motivação e Problema que resolve:**
-O projeto visa resolver o problema de controle de estoque e rastreabilidade de receitas (frequentemente perdidas em papel), garantindo que medicamentos controlados ou de uso contínuo sejam dispensados corretamente para os pacientes certos.
+Também é possível executar `docker compose up --build` e acessar o mesmo endereço.
 
-**App Mobile Consumidor (Proposto):**
-Esta API não possui um frontend desenvolvido. Ela foi projetada para se conectar a um **suposto aplicativo mobile** (que pode vir a ser construído futuramente em tecnologias como Flutter, React Native ou Kotlin). O objetivo da API é fornecer todo o suporte e os endpoints necessários para que esse futuro app permita aos farmacêuticos registrarem retiradas via leitura de dados e aos médicos emitirem receitas digitais.
+Para testar no Expo Go, mantenha a API aberta e execute `npm --prefix mobile start`. Consulte as opções de conexão com o servidor e os comandos para rodar em dispositivos. [Guia do app Expo](mobile/README.md)
 
-**Contexto Acadêmico:**
-Projeto prático desenvolvido como requisito avaliativo da disciplina de **Desenvolvimento Mobile**, do curso de Engenharia de Software da **Universidade Federal do Ceará (UFC) - Campus Quixadá**. O objetivo principal é consolidar conhecimentos em arquitetura cliente-servidor, APIs REST, JWT e conteinerização.
+## Usar a interface
 
-- **Semestre:** [2026.2]
+- **Visão geral:** indicadores calculados a partir dos registros, gráfico dos últimos sete dias, receitas recentes e alertas de estoque.
+- **Nova receita:** selecione ou cadastre um paciente, adicione medicamentos e posologia, revise e emita o código de retirada.
+- **Dispensação:** busque uma receita pelo código e registre uma retirada parcial ou integral. As quantidades respeitam o saldo da receita e o estoque disponível.
+- **Pacientes:** cadastro, busca por nome/CPF e edição.
+- **Estoque:** cadastro e edição de medicamentos, ajustes de quantidade e filtros de disponibilidade. Estoque baixo corresponde a até dez unidades; crítico, até duas.
+- **Histórico:** busca, filtros por status, paginação, detalhes, impressão, cancelamento com confirmação e exportação CSV da seleção atual.
 
----
+### Acesso ao sistema
 
-## ✨ 2. Funcionalidades
+A tela inicial é o login. Escolha **Médico** ou **Farmacêutico**, entre com sua conta ou use **Criar conta profissional**. O cadastro médico pede CRM/UF; o farmacêutico pede CRF/UF. As operações usam a API e são persistidas em `sistema.db`, sem opções de explorar demonstrações na interface.
 
-A API foi modularizada para atender as seguintes regras de negócio:
+A consulta pública por código continua disponível na tela de login e tem um botão **Voltar para o login** para retornar à entrada principal.
 
-### 🔐 Autenticação & Segurança
-- [x] **Login de Usuários:** Autenticação via credenciais retornando token JWT.
-- [x] **Proteção de Rotas:** Middlewares de autorização para restringir acessos a usuários logados.
+Há apenas dois perfis autenticados, com navegação inferior e ações próprias:
 
-### 📋 CRUD Base
-- [x] **Gestão de Médicos:** Cadastro, listagem, atualização e inativação (CRM e especialidade).
-- [x] **Gestão de Pacientes:** Cadastro completo com dados demográficos e histórico.
-- [x] **Gestão de Medicamentos:** Controle de catálogo, dosagens e estoque.
+| Operação | Médico | Farmacêutico |
+| --- | --- | --- |
+| Visão geral | Consultório e prescrições próprias | Dispensações e estoque |
+| Cadastrar e editar pacientes | Sim | Não |
+| Emitir e cancelar receita | Somente as próprias | Não |
+| Histórico autenticado | Somente as próprias receitas e retiradas | Todas as receitas e retiradas |
+| Consultar catálogo de medicamentos | Sim, na prescrição | Sim, no estoque |
+| Cadastrar e ajustar medicamentos/estoque | Não | Sim |
+| Registrar retirada | Não | Sim |
 
-### 💼 Regras de Negócio Core
-- [x] **Emissão de Receitas:** Criação de receitas médicas vinculando Médico, Paciente e múltiplos Itens de Receita (`ReceitaItem`).
-- [x] **Registro de Retiradas:** Controle de dispensação (`Retirada`), validando se a receita está no prazo e abatendo a quantidade do receituário.
+Em uma base vazia, cadastre os medicamentos com uma conta de farmacêutico e os pacientes com uma conta médica. Emita a receita como médico e registre a retirada como farmacêutico. A consulta pública por código permanece disponível sem criar um terceiro perfil de usuário.
 
-### 🛠 Recursos Extras
-- [x] Tratamento centralizado de erros (`errorHandler`).
-- [x] Injeção de dependências (`container.js`).
-- [x] Suporte a Docker (Dockerfile e Compose incluídos).
+As permissões são verificadas no servidor a partir do perfil do JWT e da conta existente no banco. Alterar o menu, o hash da URL, o corpo da requisição ou o perfil salvo no navegador não concede permissões na API. O nome e o ID do farmacêutico na retirada vêm da conta autenticada; o formulário mostra o responsável sem permitir edição. O médico não pode acessar ou alterar por ID receitas emitidas por outro médico.
 
----
+Os cadastros médicos existentes são mantidos. O servidor cria a tabela `farmaceuticos` e adiciona `farmaceutico_id` às retiradas em uma migração aditiva e idempotente; retiradas anteriores conservam seus dados. Sessões emitidas antes da separação de perfis precisam de novo login.
 
-## 🛠️ 3. Tecnologias Utilizadas
+O mesmo e-mail pode ter uma conta médica e uma farmacêutica independentes; selecione o perfil correspondente ao entrar. Dentro de cada perfil, o e-mail e o registro profissional devem ser únicos. Senhas são armazenadas como hash bcrypt.
 
-| Tecnologia / Ferramenta | Versão | Finalidade |
-| :--- | :--- | :--- |
-| **Node.js** | `v18+` | Ambiente de execução JavaScript (Backend). |
-| **Express** | `^4.18.x` | Framework web para roteamento e middlewares. |
-| **SQLite** | `^3.x` | Banco de dados relacional leve (arquivo local `sistema.db`). |
-| **Sequelize** | `^6.x` | ORM para modelagem do banco e queries estruturadas. |
-| **JSON Web Token (JWT)**| `^9.x` | Geração de tokens de acesso para autenticação stateless. |
-| **Bcryptjs** | `^2.4.x` | Criptografia de senhas (hash) no banco de dados. |
-| **Docker / Compose** | `v24+` | Conteinerização da aplicação para padronização de ambiente. |
+O JWT fica no `sessionStorage` da aba no navegador e no Expo SecureStore no Android e no iOS. Ao sair, a interface encerra a sessão e descarta os dados carregados. A opção **Consultar uma receita por código**, na página de acesso, usa `/receitas/codigo/:codigo`.
 
----
+### Rotas de autenticação
 
-## 📐 4. Arquitetura do Projeto
+- `POST /medicos` — cadastro médico (`nome`, `crm`, `email`, `senha`).
+- `POST /medicos/login` — login médico (`email`, `senha`).
+- `POST /farmaceuticos` — cadastro farmacêutico (`nome`, `crf`, `email`, `senha`).
+- `POST /farmaceuticos/login` — login farmacêutico (`email`, `senha`).
 
-O projeto adota uma arquitetura em **Camadas (Layered Architecture)** aliada ao padrão **Repository Pattern** para desacoplar a lógica de negócio do acesso a dados.
+Os dois logins retornam `{ token, usuario }`, com `usuario.perfil` igual a `medico` ou `farmaceutico`. O campo `medico` também é preservado no login médico para compatibilidade. As rotas protegidas usam `Authorization: Bearer <token>`. Falta de autenticação retorna 401; operação de outro perfil retorna 403. Cada profissional só pode editar seu próprio cadastro.
+
+## Organização
 
 ```text
+mobile/
+  src/         Frontend React Native organizado por domínio, serviços, componentes e funcionalidades
+  dist-web/    Build gerado pelo Expo para o navegador
+shared/
+  httpApi.js   Cliente HTTP do app
+  data.js      Dados fictícios usados nos testes
+  profiles.js  Definição das duas visões e seus menus
 src/
-├── app.js                 # Configuração do Express (Middlewares globais)
-├── server.js              # Entrypoint da aplicação (Inicialização do servidor)
-├── container.js           # Container de Injeção de Dependências
-├── config/                # Variáveis de ambiente e config do banco de dados
-├── controllers/           # Lida com requisições HTTP e envia respostas
-├── middlewares/           # Interceptadores (auth.js, errorHandler.js)
-├── models/                # Definição dos Schemas/Entidades do BD (Sequelize)
-├── repositories/          # Lógica de acesso ao banco (BaseRepository, etc)
-├── routes/                # Definição das rotas e mapeamento para os controllers
-├── services/              # Regras de negócio estritas da aplicação
-└── utils/                 # Funções auxiliares, formatação e classes de erro
+  app.js       Express: arquivos estáticos e rotas da API
+tests/
+  frontend.test.js  Fluxos de dados e integração HTTP
+  profiles.test.js  Autenticação, permissões e fluxo entre os dois perfis
+  migration.test.js Preservação dos registros anteriores na migração
 ```
 
-**Fluxo da Requisição:**
+O Expo inclui DM Sans e Manrope no pacote da interface.
 
-```
-Route ➡ Middleware (Auth/Validations) ➡️ Controller ➡️ Service (Business Logic) ➡️ Repository (DB Queries) ➡️ Model
-```
+As rotas existentes foram preservadas. O resumo que anteriormente respondia em `/` está em **`/api`**; `/` agora entrega o frontend.
 
----
+## Verificar
 
-## 🔌 5. Documentação dos Endpoints ⭐
-
-### 5.1 URL Base
-
-Se executando localmente, a API responderá por padrão na seguinte URL:
-
-```plaintext
-http://localhost:3000/api/v1
+```sh
+npm run check
+npm test
 ```
 
-### 5.2 Cabeçalhos de Autenticação (Headers)
+Os testes verificam emissão e retirada na demonstração, consistência do estoque, autenticação dos dois perfis, acessos indevidos, isolamento das receitas médicas, identificação do responsável e integração HTTP. Os testes de integração usam SQLite em memória; o teste de migração usa uma base fictícia temporária, removida ao terminar. Eles não criam ou alteram registros na base local do projeto. `DATABASE_PATH` permite configurar outra base para execução isolada; o padrão continua sendo `sistema.db`.
 
-A maioria das rotas requer autenticação via token JWT. O token deve ser enviado no header `Authorization`.
-
-```json
-{
-  "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5c..."
-}
-```
-
----
-
-### 🟢 Autenticação
-
-#### POST /auth/login
-
-Autentica um usuário e retorna o Token de acesso.
-
-**Request Body:**
-
-```json
-{
-  "email": "admin@medcontrol.com",
-  "senha": "password123"
-}
-```
-
-**Response (200 OK):**
-
-```json
-{
-  "token": "eyJhbGciOiJI...",
-  "usuario": {
-    "id": 1,
-    "nome": "Farmacêutico João",
-    "email": "admin@medcontrol.com"
-  }
-}
-```
-
----
-
-### 👨‍⚕️ Médicos (/medicos)
-
-#### GET /medicos
-
-Lista todos os médicos cadastrados. *(Requer Auth)*
-
-#### POST /medicos
-
-Cadastra um novo médico. *(Requer Auth)*
-
-**Request Body:**
-
-```json
-{
-  "nome": "Dra. Ana Silva",
-  "crm": "123456-CE",
-  "especialidade": "Cardiologia"
-}
-```
-
-**Response (201 Created):**
-
-```json
-{
-  "id": 1,
-  "nome": "Dra. Ana Silva",
-  "crm": "123456-CE",
-  "especialidade": "Cardiologia",
-  "createdAt": "2025-05-10T10:00:00Z"
-}
-```
-
----
-
-### 🏥 Pacientes (/pacientes)
-
-#### GET /pacientes | GET /pacientes/:id
-
-Busca lista de pacientes ou um paciente específico.
-
-#### POST /pacientes
-
-Cadastra novo paciente.
-
-**Request Body:**
-
-```json
-{
-  "nome": "Carlos Mendes",
-  "cpf": "111.222.333-44",
-  "dataNascimento": "1980-05-15",
-  "telefone": "(88) 99999-9999"
-}
-```
-
----
-
-### 💊 Medicamentos (/medicamentos)
-
-#### GET /medicamentos
-
-Lista o catálogo de medicamentos disponíveis.
-
-#### POST /medicamentos
-
-**Request Body:**
-
-```json
-{
-  "nome": "Losartana Potássica",
-  "dosagem": "50mg",
-  "fabricante": "Neo Química",
-  "quantidadeEstoque": 500
-}
-```
-
----
-
-### 📝 Receitas (/receitas)
-
-#### POST /receitas
-
-Cria uma nova receita médica vinculando Médico, Paciente e os Medicamentos.
-
-**Request Body:**
-
-```json
-{
-  "pacienteId": 1,
-  "medicoId": 2,
-  "dataEmissao": "2025-05-10",
-  "validadeDias": 30,
-  "itens": [
-    {
-      "medicamentoId": 1,
-      "quantidadePrescrita": 2,
-      "posologia": "Tomar 1 comprimido a cada 12 horas."
-    }
-  ]
-}
-```
-
-**Response (201 Created):** Retorna o objeto da receita gerada com ID.
-
----
-
-### 📦 Retiradas (/retiradas)
-
-#### POST /retiradas
-
-Registra a dispensação/retirada de um medicamento por um paciente com base numa receita válida.
-
-**Request Body:**
-
-```json
-{
-  "receitaId": 10,
-  "pacienteId": 1,
-  "dataRetirada": "2025-05-11",
-  "itensRetirados": [
-    {
-      "medicamentoId": 1,
-      "quantidadeRetirada": 2
-    }
-  ]
-}
-```
-
----
-
-## 🚀 6. Como Executar o Projeto
-
-Você pode rodar a API de duas formas: nativamente usando **Node.js** ou via **Docker**.
-
-### Pré-requisitos
-
-- **Node.js** (v18+) e **NPM** **OU** **Docker** e **Docker Compose**.
-- Clonar este repositório.
-
----
-
-### Opção A: Executando localmente (Node.js)
-
-**1. Instale as dependências:**
-
-```bash
-npm install
-```
-
-**2. Crie seu arquivo de ambiente copiando o template:**
-
-```bash
-cp .env.example .env
-```
-
-> **💡 Dica:** Edite o `.env` caso precise ajustar portas ou o secret do JWT.
-
-**3. Execute as migrações/criação do banco de dados** (o SQLite irá gerar o arquivo `sistema.db` na raiz):
-
-```bash
-npm run db:migrate # ou comando equivalente configurado em seu package.json
-```
-
-**4. Inicie o servidor:**
-
-```bash
-npm run dev
-```
-
-A API estará rodando em **http://localhost:3000**
-
----
-
-### Opção B: Executando com Docker 🐳
-
-Esta é a maneira mais fácil, garantindo que o ambiente seja idêntico ao de desenvolvimento.
-
-**1.** Garanta que o Docker esteja rodando na sua máquina.
-
-**2.** Na raiz do projeto, execute:
-
-```bash
-docker-compose up -d --build
-```
-
-**3.** A API estará exposta na porta definida no seu `compose.yaml` (geralmente porta 3000).
-
-**4.** Para visualizar os logs:
-
-```bash
-docker-compose logs -f
-```
-
----
-
-## 📚 7. Referências
-
-- [Documentação oficial do Node.js](https://nodejs.org/docs/)
-- [Documentação oficial do Express](https://expressjs.com/)
-- [Documentação oficial do Sequelize](https://sequelize.org/)
-- [Documentação oficial do JWT](https://jwt.io/)
-- [Documentação oficial do Docker](https://docs.docker.com/)
-
-
----
+Para uma implantação real, configure `JWT_SECRET` no ambiente do servidor e use HTTPS.
