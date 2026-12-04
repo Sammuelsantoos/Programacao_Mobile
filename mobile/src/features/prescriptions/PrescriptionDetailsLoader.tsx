@@ -14,7 +14,6 @@ export function PrescriptionDetailsLoader({ api, user, reference, close, cancel,
 }) {
   const [recipe, setRecipe] = useState<Recipe>();
   const [loadError, setLoadError] = useState('');
-
   useEffect(() => {
     let active = true;
     api.recipeDetails(reference.id).then(
@@ -27,7 +26,6 @@ export function PrescriptionDetailsLoader({ api, user, reference, close, cancel,
   if (!recipe) return <Sheet title={`Receita #${reference.codigo_retirada}`} onClose={close}>
     {loadError ? <ErrorText error={loadError} /> : <ActivityIndicator color={color.blue} accessibilityLabel="Carregando receita" />}
   </Sheet>;
-  
   return <PrescriptionDetails recipe={recipe} user={user} onClose={close} onError={onError}
     onDispatch={() => dispatch(recipe)}
     onCancel={async () => { await api.cancel(recipe.id); cancel(); }} />;

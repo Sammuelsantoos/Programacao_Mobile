@@ -59,7 +59,6 @@ export function NewPrescriptionScreen({ api, user, patients, medicines, patientI
       action={<Button label="Ver histórico" icon="history" onPress={onHistory} />} />
     <View style={[styles.recipeLayout, desktop && styles.recipeWide]}>
       <View style={[styles.recipeMain, desktop && styles.recipeMainWide]}>
-
         <Card>
           <View style={layout.between}>
             <Text style={[typography.sectionTitle, layout.fill]}>Dados do paciente</Text>
@@ -70,7 +69,6 @@ export function NewPrescriptionScreen({ api, user, patients, medicines, patientI
           {patient && <PatientIdentity name={patient.nome} id={patient.id} cpf={patient.cpf} nameStyle={typography.text}
             subtitle={patient.telefone || 'Sem telefone'} style={styles.recipeLine} />}
         </Card>
-
         <Card>
           <Text style={typography.sectionTitle}>Prescrição médica</Text>
           {lines.map((line, index) => <View key={line.key} style={styles.recipeLine}>
@@ -92,7 +90,6 @@ export function NewPrescriptionScreen({ api, user, patients, medicines, patientI
           <Field label="Orientações gerais (opcional)" placeholder="Recomendações e observações para o paciente."
             value={notes} onChangeText={setNotes} multiline maxLength={4000} />
         </Card>
-
       </View>
       <View style={desktop && styles.recipeSummary}>
         <Card>
@@ -111,7 +108,6 @@ export function NewPrescriptionScreen({ api, user, patients, medicines, patientI
           <ErrorText error={error} />
           <Button label="Emitir receita" icon="prescription" primary busy={busy} onPress={() => { void run(submit); }} />
         </Card>
-        
       </View>
     </View>
   </>;

@@ -23,7 +23,6 @@ function RecipeContent({ recipe }: { recipe: Recipe }) {
       <Text style={typography.text}>{recipe.medico_nome || 'Prescritor'}{recipe.medico_crm ? ` · CRM ${recipe.medico_crm}` : ''}</Text>
       <Text style={typography.muted}>Emissão: {displayDate(recipe.data_emissao)}</Text>
     </Card>
-    
     {recipe.itens?.map(item => <Card key={item.id}>
       <Text style={typography.sectionTitle}>{item.nome} {item.dosagem}</Text>
       <Text style={typography.text}>{item.posologia || 'Sem instruções adicionais.'}</Text>
